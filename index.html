@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>QUEUE PAUSE – Smart Appointment & Queue Management</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family: system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; }
+    body {
+      background: linear-gradient(145deg,#0f1b2d 0%,#1a2f4a 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 10px;
+    }
+    .phone-frame {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border-radius: 40px;
+      box-shadow: 0 30px 50px rgba(0,0,0,0.6), 0 0 0 10px #1e2a3a, 0 0 0 12px #2a3f5a;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      min-height: 720px;
+      border: 1px solid #ffffff30;
+    }
+    .screen-container {
+      flex: 1;
+      background: #f6f9fe;
+      padding: 18px 16px 80px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      scrollbar-width: thin;
+    }
+    .screen { display:none; flex-direction:column; gap:18px; animation:fadeIn 0.25s ease; }
+    .screen.active { display:flex; }
+    @keyframes fadeIn { from{opacity:0.3;transform:translateY(8px);} to{opacity:1;transform:translateY(0);} }
+
+    .logo-area { text-align:center; margin-bottom:6px; }
+    .logo-main {
+      font-size:34px; font-weight:800; letter-spacing:-0.5px;
+      background: linear-gradient(135deg,#1e3c72 0%,#2a5298 40%,#ffd966 100%);
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+      text-shadow:0 2px 10px rgba(255,217,102,0.3); line-height:1.1;
+    }
+    .tagline { font-size:15px; font-weight:600; color:#1e3c72; letter-spacing:0.5px; margin-top:2px; }
+    .sub-tagline { font-size:13px; color:#4a5b6e; margin-top:2px; }
+
+    .feature-card {
+      background:white; padding:18px 16px; border-radius:24px;
+      box-shadow:0 6px 16px rgba(30,60,114,0.08);
+      display:flex; align-items:center; gap:16px;
+      transition:all 0.2s ease; border:1px solid #e9eff8; cursor:pointer; user-select:none;
+    }
+    .feature-card:hover { transform:scale(1.01); box-shadow:0 12px 24px rgba(30,60,114,0.12); border-color:#ffd966; }
+    .feature-icon {
+      font-size:32px; line-height:1; background:#f0f5ff; width:56px; height:56px;
+      display:flex; align-items:center; justify-content:center; border-radius:18px;
+    }
+    .feature-text h4 { font-size:17px; font-weight:700; color:#1e3c72; }
+    .feature-text p { font-size:13px; color:#5f6f82; margin-top:2px; }
+
+    .btn {
+      background:#1e3c72; color:white; border:none; border-radius:60px;
+      padding:14px 24px; font-size:16px; font-weight:600;
+      display:flex; align-items:center; justify-content:center; gap:8px;
+      cursor:pointer; transition:all 0.15s ease;
+      box-shadow:0 4px 12px rgba(30,60,114,0.25); width:100%;
+      border:1px solid #ffffff30;
+    }
+    .btn:active { transform:scale(0.97); }
+    .btn:disabled { opacity:0.4; box-shadow:none; cursor:not-allowed; transform:none; pointer-events:none; }
+    .btn-secondary { background:#ffffff; color:#1e3c72; box-shadow:0 2px 8px rgba(0,0,0,0.04); border:1px solid #d0dcec; }
+    .btn-success { background:#2e7d32; box-shadow:0 4px 12px rgba(46,125,50,0.3); }
+    .btn-warning { background:#ffd966; color:#1e3c72; box-shadow:0 4px 12px rgba(255,217,102,0.5); }
+    .btn-danger { background:#c62828; box-shadow:0 4px 12px rgba(198,40,40,0.3); }
+    .btn-sm { padding:10px 16px; font-size:13px; width:auto; }
+
+    .form-group { display:flex; flex-direction:column; gap:6px; margin-bottom:8px; }
+    .form-group label { font-size:13px; font-weight:600; color:#1e3c72; margin-left:6px; }
+    input, select {
+      width:100%; padding:16px 18px; border-radius:30px;
+      border:1.5px solid #dbe3ef; font-size:15px; background:white;
+      outline:none; transition:0.15s; color:#1a2a3a;
+    }
+    input:focus, select:focus { border-color:#1e3c72; box-shadow:0 0 0 3px rgba(30,60,114,0.1); }
+
+    .card {
+      background:white; border-radius:26px; padding:18px;
+      box-shadow:0 8px 20px rgba(30,60,114,0.08); border:1px solid #e9eff8;
+    }
+
+    .led-display {
+      background:#0b1a2e; padding:20px 18px; border-radius:24px;
+      box-shadow:inset 0 0 10px #00000080, 0 10px 20px #00000030; text-align:center;
+    }
+    .led-token {
+      font-family:'Courier New',monospace; font-size:64px; font-weight:800;
+      color:#ffd966; text-shadow:0 0 12px #ffd966aa,0 0 30px #ffd96655;
+      letter-spacing:6px; line-height:1;
+    }
+    .led-label { color:#c0d4f0; font-size:13px; letter-spacing:2px; text-transform:uppercase; margin-top:8px; font-weight:500; }
+
+    .badge {
+      padding:6px 14px; border-radius:40px; font-size:12px; font-weight:700;
+      text-transform:uppercase; letter-spacing:0.4px; display:inline-flex; align-items:center; gap:6px;
+    }
+    .badge-waiting { background:#fff3d1; color:#b87c00; }
+    .badge-paused { background:#ffe1b8; color:#a14d00; }
+    .badge-serving { background:#d4edda; color:#1e6b2c; }
+    .badge-completed { background:#e0e7f0; color:#3a4b5e; }
+
+    /* BOTTOM NAVIGATION */
+    .bottom-nav {
+      position:absolute; bottom:0; left:0; right:0; background:#ffffff;
+      border-top:1px solid #e0e8f2; display:flex; justify-content:space-around;
+      padding:10px 4px 12px; box-shadow:0 -8px 20px rgba(0,0,0,0.04);
+      backdrop-filter:blur(12px); z-index:20;
+    }
+    .nav-item {
+      flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;
+      font-size:11px; font-weight:600; color:#7e8a9b; cursor:pointer;
+      padding:6px 0; border-radius:30px; transition:all 0.15s;
+      background:transparent; border:none;
+    }
+    .nav-item .nav-icon { font-size:22px; line-height:1; }
+    .nav-item.active { color:#1e3c72; background:#f0f5ff; font-weight:700; }
+
+    /* ADMIN DASHBOARD (full page overlay style) */
+    .admin-dashboard {
+      position: fixed;
+      inset: 0;
+      background: #0f1b2d;
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    .admin-dashboard.visible { display: flex; }
+
+    .admin-topbar {
+      background: #ffffff;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .admin-topbar .logo-small {
+      font-size: 20px;
+      font-weight: 800;
+      background: linear-gradient(135deg,#1e3c72,#2a5298,#ffd966);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .admin-topbar .admin-badge {
+      background: #1e3c72;
+      color: white;
+      padding: 6px 14px;
+      border-radius: 30px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .admin-content {
+      padding: 20px;
+      max-width: 900px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .admin-card {
+      background: white;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+
+    .admin-stats {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .admin-stat {
+      background: #f6f9fe;
+      border-radius: 18px;
+      padding: 14px 18px;
+      flex: 1 0 100px;
+      text-align: center;
+      border: 1px solid #dbe6f5;
+    }
+    .admin-stat .val {
+      font-size: 26px;
+      font-weight: 800;
+      color: #1e3c72;
+    }
+    .admin-stat .lbl {
+      font-size: 12px;
+      color: #5e6f84;
+      margin-top: 2px;
+    }
+
+    .admin-section-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #1e3c72;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .admin-table th, .admin-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #e1eaf5;
+    }
+    .admin-table th {
+      color: #1e3c72;
+      font-weight: 700;
+      background: #f6f9fe;
+      position: sticky;
+      top: 0;
+    }
+    .admin-table td { color: #3a4b5e; }
+    .admin-table tr:last-child td { border-bottom: none; }
+    .admin-table .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+    .admin-token-row {
+      background: white;
+      border-radius: 40px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid #e1eaf5;
+      margin-bottom: 8px;
+    }
+    .admin-token-row.current-user {
+      background: #ffd96630;
+      border: 2px solid #ffd966;
+    }
+    .admin-token-row .token-number {
+      font-weight: 800;
+      font-size: 18px;
+      color: #0b1a2e;
+    }
+
+    .admin-nav {
+      display: flex;
+      gap: 6px;
+      background: #f6f9fe;
+      border-radius: 40px;
+      padding: 6px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .admin-nav button {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 30px;
+      border: none;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 600;
+      color: #5e6f84;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .admin-nav button.active {
+      background: #1e3c72;
+      color: white;
+      box-shadow: 0 4px 10px rgba(30,60,114,0.3);
+    }
+
+    .admin-pane { display: none; }
+    .admin-pane.active { display: block; }
+
+    .appt-item {
+      background: #f6f9fe;
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      border: 1px solid #dbe6f5;
+    }
+    .appt-item strong { color: #1e3c72; }
+    .appt-item small { color: #6b7a8d; }
+
+    .toast {
+      position:fixed; bottom:30px; left:50%; transform:translateX(-50%);
+      background:#1e3c72; color:white; padding:14px 28px; border-radius:60px;
+      font-weight:500; box-shadow:0 12px 30px #00000050; z-index:1000;
+      font-size:15px; animation:slideUp 0.25s ease; max-width:90%; text-align:center;
+      border:1px solid #ffffff30;
+    }
+    @keyframes slideUp { from{bottom:0;opacity:0;} to{bottom:30px;opacity:1;} }
+
+    canvas {
+      border-radius:20px; box-shadow:0 8px 20px rgba(0,0,0,0.1);
+      background:white; padding:12px; width:180px; height:180px;
+    }
+
+    .modal-overlay {
+      position:fixed; inset:0; background:#000000aa; backdrop-filter:blur(8px);
+      display:flex; align-items:center; justify-content:center; z-index:2000;
+    }
+    .scan-modal {
+      background:white; border-radius:40px; padding:32px 24px;
+      width:90%; max-width:320px; text-align:center; animation:fadeIn 0.2s;
+    }
+    .scan-animation {
+      width:120px; height:120px; border:3px solid #ffd966; border-radius:30px;
+      margin:0 auto 20px; position:relative; overflow:hidden;
+    }
+    .scan-animation::after {
+      content:''; position:absolute; top:0; left:0; width:100%; height:4px;
+      background:#1e3c72; animation:scanLine 1s infinite alternate;
+    }
+    @keyframes scanLine { 0%{top:0;} 100%{top:100%;} }
+
+    .role-selector { display:flex; gap:12px; margin:18px 0; }
+    .role-card {
+      flex:1; background:white; border-radius:24px; padding:24px 12px;
+      text-align:center; border:2px solid #e9eff8; cursor:pointer; transition:all 0.2s;
+    }
+    .role-card.selected { border-color:#ffd966; background:#fff9e6; box-shadow:0 8px 20px rgba(255,217,102,0.4); }
+    .role-card .role-icon { font-size:40px; margin-bottom:8px; }
+    .role-card h4 { color:#1e3c72; font-size:16px; }
+    .role-card p { font-size:12px; color:#6b7a8d; margin-top:4px; }
+    .hidden { display:none !important; }
+
+    .user-chip {
+      display:flex; align-items:center; gap:10px; background:#f0f5ff;
+      border-radius:40px; padding:8px 16px; font-size:14px; font-weight:600;
+      color:#1e3c72; margin-bottom:10px;
+    }
+    .user-chip .avatar {
+      width:36px; height:36px; border-radius:50%; background:#ffd966;
+      display:flex; align-items:center; justify-content:center; font-size:18px;
+    }
+
+    @media (max-width:480px) {
+      body { padding:8px; }
+      .phone-frame { border-radius:30px; }
+      .admin-content { padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <div class="screen-container" id="screenContainer">
+
+      <!-- SCREEN 0: LOGIN -->
+      <div class="screen active" id="screen-login">
+        <div class="logo-area">
+          <div class="logo-main">QUEUE PAUSE</div>
+          <div class="tagline">Small Pause, Big Change!</div>
+          <div class="sub-tagline">Fair Queue. Flexible Life.</div>
+        </div>
+        <div class="card">
+          <h3 style="text-align:center; color:#1e3c72; margin-bottom:8px;">Select Login Type</h3>
+          <div class="role-selector">
+            <div class="role-card" id="roleAdminCard" onclick="selectRole('admin')">
+              <div class="role-icon">👑</div>
+              <h4>Admin</h4>
+              <p>Fixed login</p>
+            </div>
+            <div class="role-card" id="roleUserCard" onclick="selectRole('user')">
+              <div class="role-icon">👤</div>
+              <h4>User</h4>
+              <p>Register then login</p>
+            </div>
+          </div>
+          <div id="adminLoginForm" class="hidden">
+            <div class="form-group">
+              <label>Admin Username</label>
+              <input type="text" id="adminUser" placeholder="admin">
+            </div>
+            <div class="form-group">
+              <label>Admin Password</label>
+              <input type="password" id="adminPass" placeholder="admin123">
+            </div>
+            <button class="btn" onclick="loginAdmin()">Login as Admin</button>
+            <p style="font-size:12px; color:#6b7a8d; text-align:center; margin-top:10px;">Default: admin / admin123</p>
+          </div>
+          <div id="userLoginForm" class="hidden">
+            <div class="form-group">
+              <label>Mobile Number</label>
+              <input type="tel" id="loginPhone" placeholder="9876543210">
+            </div>
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" id="loginEmail" placeholder="john@example.com">
+            </div>
+            <button class="btn" onclick="loginUser()">Login as User</button>
+            <button class="btn btn-secondary" style="margin-top:10px;" onclick="navigateTo('register')">New User? Register First</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 1: USER DASHBOARD -->
+      <div class="screen" id="screen-welcome">
+        <div class="logo-area">
+          <div class="logo-main">QUEUE PAUSE</div>
+          <div class="tagline">Small Pause, Big Change!</div>
+          <div class="sub-tagline">Fair Queue. Flexible Life.</div>
+        </div>
+        <div id="welcomeUserChip" class="user-chip hidden">
+          <div class="avatar">👤</div>
+          <span id="welcomeUserName">Guest</span>
+        </div>
+        <div class="feature-card" onclick="navigateTo('register')">
+          <div class="feature-icon">📝</div>
+          <div class="feature-text"><h4>Online Registration</h4><p>Register yourself online.</p></div>
+        </div>
+        <div class="feature-card" onclick="navigateTo('appointment')">
+          <div class="feature-icon">📅</div>
+          <div class="feature-text"><h4>Appointment Booking</h4><p>Book monthly or advance appointments.</p></div>
+        </div>
+        <div class="feature-card" onclick="navigateTo('token')">
+          <div class="feature-icon">🎫</div>
+          <div class="feature-text"><h4>My Queue Token</h4><p>View your token and queue status.</p></div>
+        </div>
+        <div class="feature-card" onclick="navigateTo('pause')">
+          <div class="feature-icon">⏸️</div>
+          <div class="feature-text"><h4>Pause & Return</h4><p>Scan your QR code to pause or return.</p></div>
+        </div>
+        <button class="btn btn-danger" onclick="logout()">Logout</button>
+      </div>
+
+      <!-- SCREEN 2: REGISTRATION -->
+      <div class="screen" id="screen-register">
+        <div class="logo-area" style="margin-bottom:0">
+          <div class="logo-main" style="font-size:26px;">📝 Registration</div>
+        </div>
+        <div class="card">
+          <div class="form-group"><label>Full Name</label><input type="text" id="regName" placeholder="John Doe"></div>
+          <div class="form-group"><label>Mobile Number</label><input type="tel" id="regPhone" placeholder="9876543210"></div>
+          <div class="form-group"><label>Email</label><input type="email" id="regEmail" placeholder="john@example.com"></div>
+          <div class="form-group"><label>Password</label><input type="password" id="regPassword" placeholder="Create a password"></div>
+          <div class="form-group">
+            <label>Purpose / Department</label>
+            <select id="regDept">
+              <option value="Hospital">Hospital</option>
+              <option value="Bank">Bank</option>
+              <option value="Office">Office</option>
+              <option value="Public Service Centre">Public Service Centre</option>
+            </select>
+          </div>
+          <button class="btn" onclick="registerCustomer()">Register</button>
+          <button class="btn btn-secondary" style="margin-top:10px" onclick="demoFill()">⚡ Demo Data</button>
+        </div>
+        <button class="btn btn-danger" onclick="logout()">Logout</button>
+      </div>
+
+      <!-- SCREEN 3: APPOINTMENT BOOKING -->
+      <div class="screen" id="screen-appointment">
+        <div class="logo-area" style="margin-bottom:0">
+          <div class="logo-main" style="font-size:26px;">📅 Appointment</div>
+        </div>
+        <div id="appointmentContent">
+          <div class="card" id="bookingOptions">
+            <h4 style="margin-bottom:12px;">Choose Booking Type</h4>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <button class="btn btn-secondary" id="btnMonthly" onclick="setBookingType('monthly')">📆 Monthly Appointment</button>
+              <button class="btn btn-secondary" id="btnAdvance" onclick="setBookingType('advance')">📅 Advance Appointment</button>
+              <button class="btn btn-secondary" id="btnWalkin" onclick="setBookingType('walkin')">🚶 Today's Walk-in</button>
+            </div>
+            <div id="dateTimeSection" style="margin-top:18px; display:none;">
+              <div class="form-group">
+                <label>Select Date</label>
+                <input type="date" id="apptDate">
+              </div>
+              <div class="form-group">
+                <label>Time Slot</label>
+                <select id="apptSlot">
+                  <option value="9AM-12PM">9AM – 12PM</option>
+                  <option value="12PM-3PM">12PM – 3PM</option>
+                  <option value="3PM-6PM">3PM – 6PM</option>
+                </select>
+              </div>
+              <button class="btn btn-success" onclick="confirmAppointment()">Confirm Appointment</button>
+            </div>
+          </div>
+          <div id="qrSection" class="card" style="display:none; text-align:center;">
+            <h4>Your Appointment QR</h4>
+            <div class="qr-wrapper"><canvas id="qrCanvas" width="200" height="200"></canvas></div>
+            <p id="apptCodeDisplay" style="font-weight:800; font-size:18px; color:#1e3c72; margin-top:8px;"></p>
+            <button class="btn btn-warning" onclick="scanQR('checkin')">📷 Scan QR (Check-in)</button>
+          </div>
+        </div>
+        <button class="btn btn-danger" onclick="logout()">Logout</button>
+      </div>
+
+      <!-- SCREEN 4: MY QUEUE TOKEN -->
+      <div class="screen" id="screen-token">
+        <div class="logo-area" style="margin-bottom:0">
+          <div class="logo-main" style="font-size:26px;">🎫 My Token</div>
+        </div>
+        <div class="led-display">
+          <div class="led-token" id="tokenDisplay">---</div>
+          <div class="led-label">YOUR TOKEN</div>
+        </div>
+        <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+          <div style="display:flex; justify-content:space-between;"><span>Queue Position</span><strong id="queuePosition">-</strong></div>
+          <div style="display:flex; justify-content:space-between;"><span>Estimated Wait</span><strong id="estWait">-</strong></div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span>Status</span><span id="tokenStatusBadge" class="badge badge-waiting">WAITING</span>
+          </div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <h4>Now Serving</h4>
+          <div style="font-size:40px; font-weight:800; color:#1e3c72;" id="nowServingDisplay">---</div>
+        </div>
+        <button class="btn" onclick="scanQR('checkin')">🎫 Check-in with QR</button>
+        <button class="btn btn-danger" onclick="logout()">Logout</button>
+      </div>
+
+      <!-- SCREEN 5: PAUSE & RETURN -->
+      <div class="screen" id="screen-pause">
+        <div class="logo-area" style="margin-bottom:0">
+          <div class="logo-main" style="font-size:26px;">⏸️ Pause & Return</div>
+        </div>
+        <div class="card">
+          <button class="btn btn-warning" onclick="scanQR('pause')" id="pauseBtn">⏸️ Scan QR to PAUSE</button>
+          <button class="btn btn-success" style="margin-top:12px" onclick="scanQR('return')" id="returnBtn">▶️ Scan QR to RETURN</button>
+          <button class="btn" style="margin-top:12px" onclick="scanQR('checkin')" id="checkinBtn">✅ Scan QR to Check-in</button>
+          <p id="pauseMessage" style="margin-top:16px; text-align:center; font-weight:500;"></p>
+        </div>
+        <button class="btn btn-danger" onclick="logout()">Logout</button>
+      </div>
+
+    </div>
+
+    <!-- BOTTOM NAVIGATION (USER) -->
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="nav-item active" data-screen="welcome" onclick="navigateTo('welcome')"><span class="nav-icon">🏠</span><span>Home</span></button>
+      <button class="nav-item" data-screen="register" onclick="navigateTo('register')"><span class="nav-icon">📝</span><span>Register</span></button>
+      <button class="nav-item" data-screen="appointment" onclick="navigateTo('appointment')"><span class="nav-icon">📅</span><span>Book</span></button>
+      <button class="nav-item" data-screen="token" onclick="navigateTo('token')"><span class="nav-icon">🎫</span><span>Token</span></button>
+      <button class="nav-item" data-screen="pause" onclick="navigateTo('pause')"><span class="nav-icon">⏸️</span><span>Pause</span></button>
+    </nav>
+  </div>
+
+  <!-- ADMIN DASHBOARD (full page) -->
+  <div class="admin-dashboard" id="adminDashboard">
+    <div class="admin-topbar">
+      <div class="logo-small">QUEUE PAUSE</div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span class="admin-badge">👑 ADMIN</span>
+        <button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+      </div>
+    </div>
+    <div class="admin-content">
+      <!-- Stats -->
+      <div class="admin-card">
+        <div class="admin-stats">
+          <div class="admin-stat"><div class="val" id="statWaiting">0</div><div class="lbl">Waiting</div></div>
+          <div class="admin-stat"><div class="val" id="statPaused">0</div><div class="lbl">Paused</div></div>
+          <div class="admin-stat"><div class="val" id="statCompleted">0</div><div class="lbl">Completed</div></div>
+          <div class="admin-stat"><div class="val" id="statCustomers">0</div><div class="lbl">Customers</div></div>
+          <div class="admin-stat"><div class="val" id="statAppointments">0</div><div class="lbl">Appointments</div></div>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px; margin-top:18px; flex-wrap:wrap;">
+          <span style="font-weight:600; color:#1e3c72;">Now Serving:</span>
+          <span style="font-size:28px; font-weight:800; color:#1e3c72;" id="adminNowServing">---</span>
+          <button class="btn btn-success btn-sm" style="margin-left:auto;" onclick="serveNext()">Serve Next</button>
+          <button class="btn btn-danger btn-sm" onclick="resetAll()">Reset All</button>
+        </div>
+      </div>
+
+      <!-- Admin Nav Tabs -->
+      <div class="admin-nav">
+        <button class="active" onclick="switchAdminPane('users')">👥 Users</button>
+        <button onclick="switchAdminPane('appointments')">📅 Appointments</button>
+        <button onclick="switchAdminPane('queue')">🎫 Queue</button>
+        <button onclick="switchAdminPane('scanned')">📷 Scanned</button>
+      </div>
+
+      <!-- Pane: Users -->
+      <div class="admin-pane active" id="pane-users">
+        <div class="admin-card">
+          <div class="admin-section-title">👥 All Registered Users (Full Details)</div>
+          <div style="overflow-x:auto;">
+            <table class="admin-table" id="usersTable">
+              <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Password</th><th>Dept</th><th>Action</th></tr></thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane: Appointments -->
+      <div class="admin-pane" id="pane-appointments">
+        <div class="admin-card">
+          <div class="admin-section-title">📅 All Appointments (Full Details)</div>
+          <div id="allAppointmentsList"></div>
+        </div>
+      </div>
+
+      <!-- Pane: Queue -->
+      <div class="admin-pane" id="pane-queue">
+        <div class="admin-card">
+          <div class="admin-section-title">🎫 Live Queue (Tokens)</div>
+          <div id="adminTokenList"></div>
+        </div>
+      </div>
+
+      <!-- Pane: Scanned QR Customers (for deletion) -->
+      <div class="admin-pane" id="pane-scanned">
+        <div class="admin-card">
+          <div class="admin-section-title">📷 Scanned QR Customers (Delete)</div>
+          <p style="font-size:13px; color:#6b7a8d; margin-bottom:12px;">Customers who have scanned their QR code. You can delete their record here.</p>
+          <div id="scannedCustomersList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer"></div>
+  <div id="modalContainer"></div>
+
+  <script>
+    // ==================== STATE ====================
+    const STORAGE_KEY = 'queue_pause_state_v5';
+    const AUTH_KEY = 'queue_pause_auth_v5';
+
+    function getDefaultState() {
+      return {
+        customers: [], appointments: [], tokens: [],
+        scannedCustomers: [],
+        nextCustomerId: 1, nextAppointmentId: 1, nextTokenNumber: 1,
+        currentServing: null
+      };
+    }
+    let state = getDefaultState();
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        state = saved ? JSON.parse(saved) : getDefaultState();
+        if (!state.scannedCustomers) state.scannedCustomers = [];
+      } catch (e) { state = getDefaultState(); }
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.dispatchEvent(new CustomEvent('stateUpdated'));
+    }
+
+    // ==================== AUTH ====================
+    const ADMIN_USER = 'admin';
+    const ADMIN_PASS = 'admin123';
+
+    function getAuth() {
+      try { return JSON.parse(localStorage.getItem(AUTH_KEY)) || null; } catch (e) { return null; }
+    }
+    function setAuth(auth) { localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); }
+    function clearAuth() { localStorage.removeItem(AUTH_KEY); }
+
+    let selectedRole = null;
+
+    function selectRole(role) {
+      selectedRole = role;
+      document.getElementById('roleAdminCard').classList.toggle('selected', role === 'admin');
+      document.getElementById('roleUserCard').classList.toggle('selected', role === 'user');
+      document.getElementById('adminLoginForm').classList.toggle('hidden', role !== 'admin');
+      document.getElementById('userLoginForm').classList.toggle('hidden', role !== 'user');
+    }
+
+    function loginAdmin() {
+      const u = document.getElementById('adminUser').value.trim();
+      const p = document.getElementById('adminPass').value.trim();
+      if (u === ADMIN_USER && p === ADMIN_PASS) {
+        setAuth({ role: 'admin', name: 'Admin' });
+        showToast('Admin logged in!');
+        showAppropriateDashboard();
+      } else {
+        showToast('Invalid admin credentials.');
+      }
+    }
+
+    function loginUser() {
+      const phone = document.getElementById('loginPhone').value.trim();
+      const email = document.getElementById('loginEmail').value.trim();
+      if (!phone || !email) { showToast('Enter phone and email.'); return; }
+      const customer = state.customers.find(c => c.phone === phone && c.email === email);
+      if (!customer) { showToast('No account found. Please register first.'); return; }
+      setAuth({ role: 'user', name: customer.name, customerId: customer.id });
+      showToast('Welcome back, ' + customer.name + '!');
+      showAppropriateDashboard();
+    }
+
+    function logout() {
+      clearAuth();
+      selectedRole = null;
+      document.getElementById('roleAdminCard').classList.remove('selected');
+      document.getElementById('roleUserCard').classList.remove('selected');
+      document.getElementById('adminLoginForm').classList.add('hidden');
+      document.getElementById('userLoginForm').classList.add('hidden');
+      document.getElementById('adminDashboard').classList.remove('visible');
+      document.getElementById('bottomNav').style.display = 'flex';
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-login').classList.add('active');
+      showToast('Logged out.');
+    }
+
+    // ==================== SHOW DASHBOARD ====================
+    function showAppropriateDashboard() {
+      const auth = getAuth();
+      if (!auth) return;
+
+      if (auth.role === 'admin') {
+        document.getElementById('adminDashboard').classList.add('visible');
+        document.getElementById('bottomNav').style.display = 'none';
+        // Show a placeholder in phone frame (hidden behind admin dashboard)
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        renderAll();
+      } else if (auth.role === 'user') {
+        document.getElementById('adminDashboard').classList.remove('visible');
+        document.getElementById('bottomNav').style.display = 'flex';
+        navigateTo('welcome');
+        updateAuthUI();
+      }
+    }
+
+    function updateAuthUI() {
+      const auth = getAuth();
+      const welcomeChip = document.getElementById('welcomeUserChip');
+      const welcomeName = document.getElementById('welcomeUserName');
+      if (auth && auth.role === 'user') {
+        welcomeChip.classList.remove('hidden');
+        welcomeName.textContent = auth.name;
+      } else {
+        welcomeChip.classList.add('hidden');
+      }
+    }
+
+    // ==================== TOAST ====================
+    function showToast(msg) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // ==================== NAVIGATION (USER) ====================
+    function navigateTo(screen) {
+      const auth = getAuth();
+      if (!auth && screen !== 'login' && screen !== 'register') {
+        showToast('Please login first.');
+        screen = 'login';
+      }
+      if (auth && auth.role === 'admin') {
+        showAppropriateDashboard();
+        return;
+      }
+      if (screen === 'appointment' && auth && auth.role === 'user' && !state.customers.some(c => c.id === auth.customerId)) {
+        showToast('Please register first.');
+        screen = 'register';
+      }
+      document.getElementById('adminDashboard').classList.remove('visible');
+      document.getElementById('bottomNav').style.display = 'flex';
+
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + screen).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      const navBtn = document.querySelector(`.nav-item[data-screen="${screen}"]`);
+      if (navBtn) navBtn.classList.add('active');
+      renderAll();
+    }
+
+    // ==================== REGISTRATION (auto-login) ====================
+    function registerCustomer() {
+      const name = document.getElementById('regName').value.trim();
+      const phone = document.getElementById('regPhone').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const password = document.getElementById('regPassword').value.trim();
+      const dept = document.getElementById('regDept').value;
+
+      if (!name || !phone || !email || !password) {
+        showToast('Please fill all fields including password.');
+        return;
+      }
+      if (state.customers.some(c => c.phone === phone && c.email === email)) {
+        showToast('This phone/email is already registered. Please login.');
+        navigateTo('login');
+        return;
+      }
+
+      const id = 'C' + String(state.nextCustomerId).padStart(3, '0');
+      state.nextCustomerId++;
+      const customer = { id, name, phone, email, password, dept, registeredAt: Date.now() };
+      state.customers.push(customer);
+      saveState();
+
+      setAuth({ role: 'user', name: customer.name, customerId: customer.id });
+      showToast('Registered! Welcome, ' + name + '!');
+      showAppropriateDashboard();
+    }
+
+    function demoFill() {
+      document.getElementById('regName').value = 'Demo User';
+      document.getElementById('regPhone').value = '9876543210';
+      document.getElementById('regEmail').value = 'demo@example.com';
+      document.getElementById('regPassword').value = 'demo123';
+      document.getElementById('regDept').value = 'Hospital';
+    }
+
+    // ==================== APPOINTMENT ====================
+    let selectedBookingType = null;
+
+    function setBookingType(type) {
+      selectedBookingType = type;
+      document.getElementById('btnMonthly').classList.toggle('btn-warning', type === 'monthly');
+      document.getElementById('btnAdvance').classList.toggle('btn-warning', type === 'advance');
+      document.getElementById('btnWalkin').classList.toggle('btn-warning', type === 'walkin');
+      document.getElementById('btnMonthly').classList.toggle('btn-secondary', type !== 'monthly');
+      document.getElementById('btnAdvance').classList.toggle('btn-secondary', type !== 'advance');
+      document.getElementById('btnWalkin').classList.toggle('btn-secondary', type !== 'walkin');
+      document.getElementById('dateTimeSection').style.display = 'block';
+      document.getElementById('apptDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('qrSection').style.display = 'none';
+    }
+
+    function confirmAppointment() {
+      if (!selectedBookingType) { showToast('Please choose a booking type first.'); return; }
+      const date = document.getElementById('apptDate').value;
+      const slot = document.getElementById('apptSlot').value;
+      if (!date) { showToast('Please pick a date.'); return; }
+
+      const auth = getAuth();
+      let customer = null;
+      if (auth && auth.role === 'user') {
+        customer = state.customers.find(c => c.id === auth.customerId);
+      }
+      if (!customer) { showToast('Please register first.'); navigateTo('register'); return; }
+
+      const code = 'APT-' + String(state.nextAppointmentId).padStart(3, '0');
+      state.nextAppointmentId++;
+      const appointment = {
+        code, customerId: customer.id, customerName: customer.name,
+        type: selectedBookingType, date, slot, createdAt: Date.now()
+      };
+      state.appointments.push(appointment);
+      saveState();
+
+      document.getElementById('qrSection').style.display = 'block';
+      document.getElementById('apptCodeDisplay').textContent = code;
+      drawQR(code);
+      showToast('Appointment confirmed! Code: ' + code);
+      renderAll();
+    }
+
+    // ==================== QR CODE ====================
+    function drawQR(code) {
+      const canvas = document.getElementById('qrCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const size = 200, cellSize = 8;
+      const gridSize = Math.floor(size / cellSize);
+      ctx.clearRect(0, 0, size, size);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, size, size);
+      let hash = 0;
+      for (let i = 0; i < code.length; i++) { hash = ((hash << 5) - hash) + code.charCodeAt(i); hash |= 0; }
+      ctx.fillStyle = '#000000';
+      for (let y = 0; y < gridSize; y++) {
+        for (let x = 0; x < gridSize; x++) {
+          const idx = (y * gridSize + x) % 32;
+          if ((hash >> idx) & 1) ctx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+        }
+      }
+      [[0,0],[gridSize-7,0],[0,gridSize-7]].forEach(([fx,fy]) => {
+        ctx.fillStyle='#000000'; ctx.fillRect(fx*cellSize,fy*cellSize,7*cellSize,7*cellSize);
+        ctx.fillStyle='#ffffff'; ctx.fillRect((fx+1)*cellSize,(fy+1)*cellSize,5*cellSize,5*cellSize);
+        ctx.fillStyle='#000000'; ctx.fillRect((fx+2)*cellSize,(fy+2)*cellSize,3*cellSize,3*cellSize);
+      });
+    }
+
+    // ==================== QR SCAN ====================
+    function scanQR(action) {
+      const auth = getAuth();
+      if (!auth) { showToast('Please login first.'); navigateTo('login'); return; }
+      let appointment = null;
+      if (auth.role === 'user') {
+        appointment = state.appointments.filter(a => a.customerId === auth.customerId).pop();
+      } else {
+        appointment = state.appointments[state.appointments.length - 1];
+      }
+      if (!appointment) { showToast('No appointment found. Book first.'); return; }
+
+      const modalContainer = document.getElementById('modalContainer');
+      modalContainer.innerHTML = `
+        <div class="modal-overlay" onclick="this.remove()">
+          <div class="scan-modal">
+            <div class="scan-animation"></div>
+            <h3>Scanning QR...</h3>
+            <p style="color:#5f6f82; margin-top:8px;">Reading appointment code: ${appointment.code}</p>
+          </div>
+        </div>`;
+      setTimeout(() => {
+        modalContainer.innerHTML = '';
+        if (action === 'checkin') checkIn(appointment);
+        else if (action === 'pause') pauseToken(appointment);
+        else if (action === 'return') returnToQueue(appointment);
+      }, 1200);
+    }
+
+    // ==================== QUEUE ENGINE ====================
+    function checkIn(appointment) {
+      const existingToken = state.tokens.find(t => t.appointmentCode === appointment.code && t.status !== 'completed');
+      if (existingToken) {
+        showToast('Already checked in! Token: ' + existingToken.tokenNumber);
+        navigateTo('token'); return;
+      }
+      const tokenNumber = String(state.nextTokenNumber).padStart(3, '0');
+      state.nextTokenNumber++;
+      const token = {
+        tokenNumber, appointmentCode: appointment.code,
+        customerName: appointment.customerName, customerId: appointment.customerId,
+        status: 'waiting', createdAt: Date.now()
+      };
+      state.tokens.push(token);
+      saveState();
+
+      // Mark customer as scanned (for admin deletion)
+      const customer = state.customers.find(c => c.id === appointment.customerId);
+      if (customer && !state.scannedCustomers.some(s => s.customerId === customer.id)) {
+        state.scannedCustomers.push({
+          customerId: customer.id,
+          name: customer.name,
+          phone: customer.phone,
+          email: customer.email,
+          appointmentCode: appointment.code,
+          scannedAt: Date.now()
+        });
+        saveState();
+      }
+
+      showToast('Checked in! Token: ' + tokenNumber);
+      navigateTo('token');
+      renderAll();
+    }
+
+    function pauseToken(appointment) {
+      const token = state.tokens.find(t => t.appointmentCode === appointment.code && t.status === 'waiting');
+      if (!token) { showToast('No active waiting token to pause.'); return; }
+      token.status = 'paused';
+      saveState();
+      showToast('Token ' + token.tokenNumber + ' paused. Position held.');
+      document.getElementById('pauseMessage').textContent = '⏸️ Token ' + token.tokenNumber + ' paused. Return anytime to restore.';
+      renderAll();
+    }
+
+    function returnToQueue(appointment) {
+      const token = state.tokens.find(t => t.appointmentCode === appointment.code && t.status === 'paused');
+      if (!token) { showToast('No paused token found.'); return; }
+      token.status = 'waiting';
+      saveState();
+      showToast('Token ' + token.tokenNumber + ' returned to queue. Same token!');
+      document.getElementById('pauseMessage').textContent = '▶️ Token ' + token.tokenNumber + ' is back in the queue.';
+      renderAll();
+    }
+
+    function serveNext() {
+      const auth = getAuth();
+      if (!auth || auth.role !== 'admin') { showToast('Only admin can serve next.'); return; }
+      const waitingTokens = state.tokens.filter(t => t.status === 'waiting').sort((a, b) => a.tokenNumber.localeCompare(b.tokenNumber));
+      if (waitingTokens.length === 0) { showToast('No waiting tokens.'); return; }
+      const next = waitingTokens[0];
+      next.status = 'completed';
+      state.currentServing = next.tokenNumber;
+      saveState();
+      showToast('Serving token ' + next.tokenNumber + ' completed.');
+      renderAll();
+    }
+
+    function resetAll() {
+      const auth = getAuth();
+      if (!auth || auth.role !== 'admin') { showToast('Only admin can reset.'); return; }
+      if (confirm('Reset all data?')) {
+        state = getDefaultState();
+        saveState();
+        renderAll();
+        showToast('All data reset.');
+      }
+    }
+
+    // ==================== ADMIN: DELETE CUSTOMER ====================
+    function deleteCustomer(customerId) {
+      const auth = getAuth();
+      if (!auth || auth.role !== 'admin') { showToast('Only admin can delete.'); return; }
+      if (!confirm('Delete this customer and all their records?')) return;
+
+      // Remove customer
+      state.customers = state.customers.filter(c => c.id !== customerId);
+      // Remove their appointments
+      state.appointments = state.appointments.filter(a => a.customerId !== customerId);
+      // Remove their tokens
+      state.tokens = state.tokens.filter(t => t.customerId !== customerId);
+      // Remove from scanned list
+      state.scannedCustomers = state.scannedCustomers.filter(s => s.customerId !== customerId);
+      // If current serving was this customer, clear it
+      if (state.currentServing) {
+        const stillExists = state.tokens.some(t => t.tokenNumber === state.currentServing);
+        if (!stillExists) state.currentServing = null;
+      }
+      saveState();
+      renderAll();
+      showToast('Customer ' + customerId + ' deleted.');
+    }
+
+    // ==================== ADMIN: SWITCH PANE ====================
+    function switchAdminPane(pane) {
+      document.querySelectorAll('.admin-pane').forEach(p => p.classList.remove('active'));
+      document.getElementById('pane-' + pane).classList.add('active');
+      document.querySelectorAll('.admin-nav button').forEach(b => b.classList.remove('active'));
+      const idx = { users: 0, appointments: 1, queue: 2, scanned: 3 }[pane];
+      document.querySelectorAll('.admin-nav button')[idx].classList.add('active');
+    }
+
+    // ==================== RENDER ALL ====================
+    function renderAll() {
+      renderTokenDisplay();
+      renderAdminPanel();
+      renderNowServing();
+      updateButtonStates();
+      updateAuthUI();
+    }
+
+    function renderTokenDisplay() {
+      const auth = getAuth();
+      let latestToken = null;
+      if (auth && auth.role === 'user') {
+        latestToken = state.tokens.filter(t => t.customerId === auth.customerId).pop();
+      } else {
+        latestToken = state.tokens[state.tokens.length - 1];
+      }
+      if (latestToken) {
+        document.getElementById('tokenDisplay').textContent = latestToken.tokenNumber;
+        const waitingCount = state.tokens.filter(t => t.status === 'waiting').length;
+        document.getElementById('queuePosition').textContent = latestToken.status === 'waiting' ? '#' + waitingCount : '-';
+        document.getElementById('estWait').textContent = latestToken.status === 'waiting' ? (waitingCount * 5) + ' min' : '-';
+        const badge = document.getElementById('tokenStatusBadge');
+        badge.textContent = latestToken.status.toUpperCase();
+        badge.className = 'badge badge-' + latestToken.status;
+      } else {
+        document.getElementById('tokenDisplay').textContent = '---';
+        document.getElementById('queuePosition').textContent = '-';
+        document.getElementById('estWait').textContent = '-';
+        const badge = document.getElementById('tokenStatusBadge');
+        badge.textContent = 'WAITING'; badge.className = 'badge badge-waiting';
+      }
+    }
+
+    function renderNowServing() {
+      const serving = state.currentServing || (state.tokens.find(t => t.status === 'waiting')?.tokenNumber) || '---';
+      const a = document.getElementById('nowServingDisplay'); if (a) a.textContent = serving;
+      const b = document.getElementById('adminNowServing'); if (b) b.textContent = serving;
+    }
+
+    function renderAdminPanel() {
+      // Stats
+      const waiting = state.tokens.filter(t => t.status === 'waiting').length;
+      const paused = state.tokens.filter(t => t.status === 'paused').length;
+      const completed = state.tokens.filter(t => t.status === 'completed').length;
+      document.getElementById('statWaiting').textContent = waiting;
+      document.getElementById('statPaused').textContent = paused;
+      document.getElementById('statCompleted').textContent = completed;
+      document.getElementById('statCustomers').textContent = state.customers.length;
+      document.getElementById('statAppointments').textContent = state.appointments.length;
+
+      // Users table with delete button
+      const tbody = document.getElementById('usersTableBody');
+      tbody.innerHTML = '';
+      if (state.customers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#6b7a8d;">No customers yet.</td></tr>';
+      } else {
+        state.customers.forEach(c => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${c.id}</td><td>${c.name}</td><td>${c.phone}</td><td>${c.email}</td><td>${c.password || '—'}</td><td>${c.dept}</td>
+            <td><button class="btn btn-danger btn-sm" onclick="deleteCustomer('${c.id}')">Delete</button></td>`;
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Appointments list
+      const apptList = document.getElementById('allAppointmentsList');
+      apptList.innerHTML = '';
+      if (state.appointments.length === 0) {
+        apptList.innerHTML = '<p style="color:#6b7a8d; font-size:13px;">No appointments yet.</p>';
+      } else {
+        state.appointments.slice().reverse().forEach(a => {
+          const div = document.createElement('div');
+          div.className = 'appt-item';
+          div.innerHTML = `<strong>${a.code}</strong> — ${a.customerName} (${a.customerId})<br>
+            <small>Type: ${a.type} | Date: ${a.date} | Slot: ${a.slot}</small>`;
+          apptList.appendChild(div);
+        });
+      }
+
+      // Token list
+      const list = document.getElementById('adminTokenList');
+      list.innerHTML = '';
+      if (state.tokens.length === 0) {
+        list.innerHTML = '<p style="color:#6b7a8d; font-size:13px;">No tokens yet.</p>';
+      } else {
+        state.tokens.forEach(t => {
+          const row = document.createElement('div');
+          row.className = 'admin-token-row';
+          if (t.tokenNumber === state.currentServing) row.classList.add('current-user');
+          row.innerHTML = `
+            <span class="token-number">#${t.tokenNumber}</span>
+            <span>${t.customerName}</span>
+            <span class="badge badge-${t.status}">${t.status.toUpperCase()}</span>`;
+          list.appendChild(row);
+        });
+      }
+
+      // Scanned customers list with delete button
+      const scannedList = document.getElementById('scannedCustomersList');
+      scannedList.innerHTML = '';
+      if (state.scannedCustomers.length === 0) {
+        scannedList.innerHTML = '<p style="color:#6b7a8d; font-size:13px;">No scanned customers yet.</p>';
+      } else {
+        state.scannedCustomers.slice().reverse().forEach(s => {
+          const div = document.createElement('div');
+          div.className = 'appt-item';
+          div.style.display = 'flex';
+          div.style.justifyContent = 'space-between';
+          div.style.alignItems = 'center';
+          div.innerHTML = `
+            <div>
+              <strong>${s.name}</strong> (${s.customerId})<br>
+              <small>${s.phone} | ${s.email} | Appt: ${s.appointmentCode}</small>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="deleteCustomer('${s.customerId}')">Delete</button>`;
+          scannedList.appendChild(div);
+        });
+      }
+    }
+
+    function updateButtonStates() {
+      const hasWaiting = state.tokens.some(t => t.status === 'waiting');
+      const hasPaused = state.tokens.some(t => t.status === 'paused');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const returnBtn = document.getElementById('returnBtn');
+      if (pauseBtn) pauseBtn.disabled = !hasWaiting;
+      if (returnBtn) returnBtn.disabled = !hasPaused;
+    }
+
+    // ==================== CROSS-TAB SYNC ====================
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY || e.key === AUTH_KEY) {
+        loadState();
+        const auth = getAuth();
+        if (auth) { showAppropriateDashboard(); }
+        renderAll();
+      }
+    });
+
+    // ==================== INIT ====================
+    loadState();
+    const existingAuth = getAuth();
+    if (existingAuth) {
+      showAppropriateDashboard();
+    } else {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-login').classList.add('active');
+    }
+    renderAll();
+
+    // Expose functions
+    window.navigateTo = navigateTo;
+    window.registerCustomer = registerCustomer;
+    window.demoFill = demoFill;
+    window.setBookingType = setBookingType;
+    window.confirmAppointment = confirmAppointment;
+    window.scanQR = scanQR;
+    window.serveNext = serveNext;
+    window.resetAll = resetAll;
+    window.selectRole = selectRole;
+    window.loginAdmin = loginAdmin;
+    window.loginUser = loginUser;
+    window.logout = logout;
+    window.deleteCustomer = deleteCustomer;
+    window.switchAdminPane = switchAdminPane;
+  </script>
+</body>
+</html>
